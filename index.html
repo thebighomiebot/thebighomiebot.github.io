@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دفتر الديون</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0b4d36">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a66;--bd:#e3e1da;--pri:#1f6f4a;--onpri:#fff;--debt:#b3261e;--pay:#1f6f4a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141413;--card:#201f1d;--tx:#f1efe8;--mut:#a3a199;--bd:#34322e;--pri:#4cc38a;--onpri:#06210f;--debt:#ff8a80;--pay:#4cc38a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Segoe UI",Tahoma,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+input,select{font:inherit;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);width:100%}
+button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.p{background:var(--pri);color:var(--onpri);border-color:var(--pri)}button.d{color:var(--debt)}
+.cust{display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:8px}
+.amt{font-weight:700;direction:ltr;unicode-bidi:isolate}.owe{color:var(--debt)}.ok{color:var(--pay)}
+.tot{font-size:26px}.mut{color:var(--mut);font-size:14px}
+.tx{display:flex;justify-content:space-between;border-top:1px solid var(--bd);padding:8px 0;gap:8px;align-items:center}
+.tx:first-child{border-top:0}.dt{direction:ltr;unicode-bidi:isolate;text-align:start}
+.badge{background:var(--debt);color:var(--onpri);border-radius:10px;padding:1px 8px;font-size:12px}
+.ov{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}.ov[hidden]{display:none}
+#lock{z-index:99}#who{z-index:98}
+#msg{position:fixed;inset:auto 0 12px 0;text-align:center;pointer-events:none}
+#msg span{background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;display:inline-block}
+kbd{background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:1px 7px;font:13px monospace;direction:ltr;display:inline-block}
+dialog{border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);max-width:90vw}
+</style>
+</head>
+<body>
+<div id="lock" class="ov" hidden><div class="card" style="width:280px;text-align:center"><h2 id="lockT" style="margin-top:0">🔒 دفتر الديون</h2><input id="pin" type="password" placeholder="كلمة المرور" style="text-align:center"><div id="pinErr" class="mut" style="color:var(--debt)"></div><button class="p" id="pinOk" style="margin-top:8px;width:100%">دخول</button><button id="lockBack" style="margin-top:8px;width:100%">رجوع</button></div></div>
+<div id="who" class="ov" hidden><div class="card" style="width:300px;text-align:center"><h2 style="margin-top:0">من يستخدم الدفتر؟</h2><div class="row" style="justify-content:center;gap:12px"><button class="p" id="pickA" style="font-size:20px;padding:14px 22px">أحمد</button><button class="p" id="pickB" style="font-size:20px;padding:14px 22px">عبدو</button></div><button id="whoSync" style="margin-top:14px;width:100%">🔄 ربط هذا الجهاز بالمزامنة</button></div></div>
+<main>
+<div class="row" style="margin-bottom:6px"><h1 class="sp" style="margin:4px 0">📒 دفتر الديون</h1><button id="setBtn">⚙️ الإعدادات</button></div>
+<div class="card"><div class="mut">إجمالي الديون المستحقة</div><div id="total" class="amt tot owe"></div><div class="mut">يعمل بدون إنترنت — وتتزامن بياناتك مع أجهزتك عند توفر الاتصال (بعد إعداد المزامنة)</div></div>
+<div class="row" style="margin-bottom:10px"><span class="sp mut" id="whoami"></span><button id="logout">تسجيل الخروج</button></div>
+
+<section id="listV">
+<div id="bk" class="card" hidden></div>
+<div class="card"><div class="row"><input id="newName" placeholder="اسم الزبون الجديد" style="flex:1;min-width:160px"><button class="p" id="addCust">إضافة زبون</button></div></div>
+<select id="sort" style="margin-bottom:8px"><option value="name">ترتيب: الاسم</option><option value="debt">ترتيب: الأكبر دينًا</option></select>
+<input id="search" placeholder="🔍 بحث عن زبون" style="margin-bottom:12px">
+<div id="custs"></div>
+<div class="card row"><button id="pdfAll">تقرير PDF</button></div>
+</section>
+
+<section id="setV" hidden>
+<div class="row" style="margin-bottom:10px"><button id="setBack">→ رجوع</button><h2 class="sp" style="margin:0">⚙️ الإعدادات</h2></div>
+<div class="mut" style="margin:0 4px 6px">النسخ الاحتياطي</div>
+<div class="card"><strong>☁️ نسخ تلقائي إلى مجلد (مثل Google Drive)</strong><div class="mut" id="bkNote" style="margin:6px 0"></div><div class="row"><button class="p" id="dirBtn">اختيار المجلد</button><button id="dirNow">نسخ الآن</button></div><div class="mut" id="bkSt" style="margin-top:6px"></div></div>
+<div class="card row"><button id="expAll">نسخة احتياطية (JSON)</button><button id="impBtn">استيراد</button><input type="file" id="impF" accept=".json" hidden></div>
+<div class="mut" style="margin:0 4px 6px">المزامنة</div>
+<div class="card"><strong>🔄 المزامنة بين الأجهزة (Firebase)</strong><div class="mut" style="margin:6px 0">أدخل بيانات مشروعك مرة واحدة على كل جهاز. بدونها يعمل الدفتر محليًا فقط.</div>
+<div style="display:grid;gap:8px"><input id="syPid" placeholder="Project ID" style="direction:ltr"><input id="syKey" placeholder="Web API Key" style="direction:ltr"><input id="syEm" placeholder="البريد الذي أنشأته في Firebase" style="direction:ltr"><input id="syPw" type="password" placeholder="كلمة المرور" style="direction:ltr"></div>
+<div class="row" style="margin-top:8px"><button class="p" id="sySave">حفظ وتشغيل</button><button id="syNow">مزامنة الآن</button><button class="d" id="syOff">إيقاف</button></div><div class="mut" id="syncSt" style="margin-top:6px"></div></div>
+<div class="mut" style="margin:0 4px 6px">الأمان</div>
+<div class="card"><div class="row"><span class="sp">🔒 كلمة مرور: <b id="pwUser"></b></span><button id="pinBtn">تغيير كلمة المرور</button></div><div class="mut" id="pwSt" style="margin-top:6px"></div></div>
+<div class="mut" style="margin:0 4px 6px">الاستخدام</div>
+<div class="card"><div class="row"><span class="sp">⏱️ الخروج التلقائي عند عدم النشاط</span><select id="idleSel" style="width:auto"><option value="0">معطّل</option><option value="5">5 دقائق</option><option value="10">10 دقائق</option><option value="30">30 دقيقة</option></select></div><div class="row" style="margin-top:8px"><span class="sp mut">اختصارات لوحة المفاتيح (على الحاسوب)</span><button id="kBtn">⌨️ عرض الاختصارات</button></div></div>
+<div class="mut" style="margin:0 4px 6px">التطبيق</div>
+<div class="card"><div class="row"><span class="sp mut" id="verNote"></span><button id="updBtn">🔄 تحديث التطبيق</button></div></div>
+<div class="mut" style="margin:0 4px 6px">السلة والسجل</div>
+<div class="card mut" id="emptyTL">لا توجد محذوفات ولا تعديلات مسجّلة.</div>
+<div id="trash" class="card" hidden></div>
+<div id="logc" class="card" hidden></div>
+</section>
+
+<section id="detV" hidden>
+<div class="row" style="margin-bottom:10px"><button id="back">→ رجوع</button><span class="sp"></span><button id="stmt">كشف حساب PDF</button><button id="renBtn">✏️ تعديل الاسم</button><button class="d" id="delCust">حذف الزبون</button></div>
+<div class="card"><h2 id="dName" style="margin:0 0 4px"></h2><div class="mut">الرصيد المستحق</div><div id="dBal" class="amt tot"></div>
+<div class="row" style="margin-top:10px"><input id="phone" inputmode="tel" placeholder="رقم الهاتف" style="flex:1;direction:ltr"><button id="savePh">حفظ</button><a id="wa" target="_blank" rel="noopener" hidden style="padding:9px 14px;border-radius:8px;background:var(--pri);color:var(--onpri);text-decoration:none">واتساب</a></div></div>
+<div class="card"><div class="row"><input id="amt" inputmode="decimal" placeholder="المبلغ (₺)" style="flex:1;min-width:120px;direction:ltr"><input id="note" placeholder="ملاحظة (اختياري)" style="flex:2;min-width:140px"></div>
+<div class="row" style="margin-top:8px"><button class="p" id="addDebt">➕ تسجيل دين</button><button class="p" id="addPay" style="background:var(--pay)">💵 دفعة مقدمة</button></div></div>
+<div class="card"><div id="txs"></div></div>
+</section>
+</main>
+
+<dialog id="dlg"><p id="dlgT"></p><div class="row"><button class="d" id="dlgY">نعم</button><button id="dlgN">إلغاء</button></div></dialog>
+<dialog id="edlg"><h3 style="margin-top:0">تعديل العملية</h3><div style="display:grid;gap:8px"><select id="eType"><option value="debt">دين</option><option value="payment">دفعة مقدمة</option></select><input id="eAmt" inputmode="decimal" style="direction:ltr"><input id="eNote" placeholder="ملاحظة"></div><div class="row" style="margin-top:10px"><button class="p" id="eSave">حفظ</button><button id="eCancel">إلغاء</button></div></dialog>
+<dialog id="cdlg"><h3 id="cT" style="margin-top:0"></h3><div style="display:grid;gap:8px"><input id="cOld" type="password"><input id="cNew" type="password" placeholder="كلمة المرور الجديدة"><input id="cNew2" type="password" placeholder="أعد كتابة كلمة المرور الجديدة"></div><div id="cErr" class="mut" style="color:var(--debt);margin-top:6px"></div><div class="row" style="margin-top:10px"><button class="p" id="cOk">حفظ</button><button id="cCancel">إلغاء</button></div></dialog>
+<dialog id="qdlg"><h3 style="margin-top:0">أدخل كلمة مرورك للمتابعة</h3><input id="qPin" type="password" placeholder="كلمة المرور"><div id="qErr" class="mut" style="color:var(--debt)"></div><div class="row" style="margin-top:10px"><button class="p" id="qOk">تأكيد</button><button id="qCancel">إلغاء</button></div></dialog>
+<dialog id="sdlg"><h3 style="margin-top:0">ربط هذا الجهاز بالمزامنة</h3><div class="mut" style="margin-bottom:8px">أدخل بيانات Firebase نفسها، فتصل كلمات المرور والبيانات من أجهزتك الأخرى.</div><div style="display:grid;gap:8px"><input id="sPid" placeholder="Project ID" style="direction:ltr"><input id="sKey" placeholder="Web API Key" style="direction:ltr"><input id="sEm" placeholder="البريد الذي أنشأته في Firebase" style="direction:ltr"><input id="sPw" type="password" placeholder="كلمة المرور" style="direction:ltr"></div><div class="row" style="margin-top:10px"><button class="p" id="sOk">ربط</button><button id="sCancel">إلغاء</button></div></dialog>
+<dialog id="rdlg"><h3 style="margin-top:0">تعديل اسم الزبون</h3><input id="rName"><div id="rErr" class="mut" style="color:var(--debt);margin-top:6px"></div><div class="row" style="margin-top:10px"><button class="p" id="rOk">حفظ</button><button id="rCancel">إلغاء</button></div></dialog>
+<dialog id="kdlg"><h3 style="margin-top:0">⌨️ اختصارات لوحة المفاتيح</h3><div style="display:grid;gap:8px;min-width:270px">
+<div class="row"><kbd>/</kbd><span>البحث عن زبون (و<kbd>Enter</kbd> يفتح أول نتيجة)</span></div>
+<div class="row"><kbd>N</kbd><span>إضافة زبون جديد</span></div>
+<div class="row"><kbd>D</kbd><span>الذهاب إلى خانة المبلغ في صفحة الزبون</span></div>
+<div class="row"><kbd>Enter</kbd><span>تسجيل دين من خانة المبلغ</span></div>
+<div class="row"><kbd>Ctrl</kbd>+<kbd>Enter</kbd><span>تسجيل دفعة مقدمة</span></div>
+<div class="row"><kbd>Esc</kbd><span>رجوع إلى الصفحة السابقة</span></div>
+<div class="row"><kbd>?</kbd><span>عرض هذه القائمة</span></div></div><div class="mut" style="margin-top:8px">تعمل حروف الاختصارات مع لوحة المفاتيح العربية أيضًا.</div><div class="row" style="margin-top:10px"><button id="kClose">إغلاق</button></div></dialog>
+<div id="msg"></div>
+
+<script>
+const $=i=>document.getElementById(i);
+const money=n=>new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY'}).format(n);
+const when=t=>new Date(t).toLocaleString('ar-u-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+const dday=t=>new Date(t).toLocaleDateString('ar-u-nu-latn');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const stamp=()=>new Date().toISOString().slice(0,10);
+const VER='2026-12-22 · تعديل الاسم والاختصارات';
+const DAY=864e5,USERS={ahmad:'أحمد',abdo:'عبدو'};
+const parseAmt=s=>{s=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.').replace(/[^\d.]/g,'');const v=Math.round(parseFloat(s)*100)/100;return v>0?v:NaN};
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+function toast(t){const m=$('msg');m.innerHTML='';m.append(el('span',null,t));setTimeout(()=>m.innerHTML='',3000)}
+const hpw=(k,p)=>sha(k+':'+p);
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('veresiye:'+s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const openD=id=>{const d=$(id);d.showModal?d.showModal():d.setAttribute('open','')};
+
+let D=null;try{D=JSON.parse(localStorage.getItem('vk1'))}catch(_){}
+if(!D||!D.c)D={c:[],t:[],log:[],pin:'',lastBk:0};
+D.h=D.h||{};D.dirty=D.dirty||{};D.pull=D.pull||0;D.pw=D.pw||{};D.p=D.p||[];
+Object.keys(D.pw).forEach(k=>{const id='pw_'+k;if(D.pw[k]&&!D.p.find(r=>r.id===id)){const r={id,k,h:D.pw[k],u:1};D.p.push(r);D.h[id]=JSON.stringify({...r,u:0});D.dirty[id]=1}});D.pw={};
+const pwH=k=>(D.p.find(r=>r.id==='pw_'+k)||{}).h||'';
+function setPwH(k,h){const id='pw_'+k;let r=D.p.find(x=>x.id===id);if(!r){r={id,k,h};D.p.push(r)}else r.h=h}
+let who='',cur=null,dirH=null,bkTimer=null,inSet=false;const openG=new Set();
+const C=()=>D.c.filter(x=>!x.del&&!x.gone),T=()=>D.t.filter(x=>!x.del&&!x.gone);
+const bal=id=>T().filter(t=>t.cid===id).reduce((s,t)=>s+(t.type==='debt'?t.amount:-t.amount),0);
+const lastPay=id=>T().reduce((m,t)=>t.cid===id&&t.type==='payment'&&t.ts>m?t.ts:m,0);
+const cn=id=>{const c=D.c.find(x=>x.id===id);return c?c.name:'؟'};
+function late(id){if(bal(id)<=0)return false;const o=T().filter(t=>t.cid===id);if(!o.length)return false;return Date.now()-(lastPay(id)||Math.min(...o.map(t=>t.ts)))>30*DAY}
+function log(action,o){D.log.unshift({ts:Date.now(),by:who,action,...o});D.log=D.log.slice(0,300)}
+function save(){touch();syncSoon();try{localStorage.setItem('vk1',JSON.stringify(D))}catch(e){toast('تعذر الحفظ على هذا الحاسوب!')}render();bkSoon()}
+
+function ask(text){return new Promise(r=>{$('dlgT').textContent=text;openD('dlg');$('dlgY').onclick=()=>{$('dlg').close();r(true)};$('dlgN').onclick=()=>{$('dlg').close();r(false)};$('dlg').oncancel=()=>r(false)})}
+function askPin(){return new Promise(r=>{ $('qPin').value='';$('qErr').textContent='';openD('qdlg');
+ $('qOk').onclick=async()=>{if(await hpw(who,$('qPin').value)===pwH(who)){$('qdlg').close();r(true)}else $('qErr').textContent='كلمة مرور خاطئة'};
+ $('qCancel').onclick=()=>{$('qdlg').close();r(false)};$('qdlg').oncancel=()=>r(false);
+ $('qPin').onkeydown=e=>{if(e.key==='Enter')$('qOk').click()};$('qPin').focus()})}
+
+function render(){
+ const cs=C();$('total').textContent=money(cs.reduce((s,c)=>s+Math.max(0,bal(c.id)),0));
+ if(cur&&!cs.find(c=>c.id===cur))cur=null;
+ $('listV').hidden=!!cur||inSet;$('detV').hidden=!cur||inSet;$('setV').hidden=!inSet;$('setBtn').hidden=!!cur||inSet;
+ $('whoami').textContent='👤 مسجّل الدخول: '+(USERS[who]||'');$('pwUser').textContent=USERS[who]||'';$('pwSt').textContent=pwStatus();$('verNote').textContent='نسخة التطبيق: '+VER;
+ cur?renderDet():renderList()}
+function renderList(){
+ const b=$('bk');const days=D.lastBk?Math.floor((Date.now()-D.lastBk)/DAY):-1;
+ if(!C().length||(days>=0&&days<7))b.hidden=true;else{b.hidden=false;b.innerHTML='';b.append(el('div',null,days<0?'⚠️ لم تُحفظ نسخة احتياطية بعد.':'⚠️ آخر نسخة احتياطية قبل '+days+' يومًا.'));const k=el('button','p','نسخ الآن');k.style.marginTop='8px';k.onclick=backupNow;b.append(k)}
+ const q=$('search').value.trim(),box=$('custs');box.innerHTML='';
+ const list=C().filter(c=>c.name.includes(q)).sort($('sort').value==='debt'?(a,b)=>bal(b.id)-bal(a.id):(a,b)=>a.name.localeCompare(b.name,'ar'));
+ if(!list.length)box.append(el('div','mut',C().length?'لا نتائج.':'لا يوجد زبائن بعد. أضف أول زبون من الأعلى.'));
+ list.forEach(c=>{const d=el('div','card cust'),nm=el('div');nm.append(el('strong',null,c.name));if(late(c.id)){nm.append(' ');nm.append(el('span','badge','متأخر'))}
+  const lp=lastPay(c.id);nm.append(el('div','mut',lp?'آخر دفعة: '+dday(lp):'لا دفعات'));const bl=bal(c.id);
+  d.append(nm,el('span','amt '+(bl>0?'owe':'ok'),money(bl)));d.onclick=()=>{cur=c.id;$('phone').value=c.phone||'';render();scrollTo(0,0);if(matchMedia('(pointer:fine)').matches)setTimeout(()=>$('amt').focus(),50)};box.append(d)});
+ renderTrash();renderLog();emptyTL()}
+function renderDet(){
+ const c=D.c.find(x=>x.id===cur);$('dName').textContent=c.name;const b=bal(cur),e=$('dBal');e.textContent=money(b);e.className='amt tot '+(b>0?'owe':'ok');waLink();
+ const t=$('txs');t.innerHTML='';const mine=T().filter(x=>x.cid===cur),gs={},items=[];
+ mine.forEach(x=>{if(x.type==='debt'&&x.g)(gs[x.g]=gs[x.g]||[]).push(x);else items.push({one:x,ts:x.ts})});
+ Object.values(gs).forEach(g=>items.push(g.length===1?{one:g[0],ts:g[0].ts}:{grp:g,ts:Math.max(...g.map(x=>x.ts))}));
+ items.sort((a,b)=>b.ts-a.ts);
+ if(!items.length)t.append(el('div','mut','لا توجد عمليات بعد.'));
+ items.forEach(it=>{if(it.one){t.append(txRow(it.one));return}
+  const g=it.grp,id=g[0].g,sum=g.reduce((s,x)=>s+x.amount,0),r=el('div','tx'),l=el('div');
+  l.append(el('div',null,'دين — مجموع '+g.length+' ديون'));l.append(el('div','mut dt','آخر دين: '+when(it.ts)));
+  const s=el('div','row');s.append(el('div','amt owe','+ '+money(sum)));
+  const tb=el('button',null,openG.has(id)?'إخفاء ▴':'التفاصيل ▾');tb.onclick=()=>{openG.has(id)?openG.delete(id):openG.add(id);render()};s.append(tb);r.append(l,s);t.append(r);
+  if(openG.has(id))g.slice().sort((a,b)=>b.ts-a.ts).forEach(x=>{const rr=txRow(x);rr.style.cssText='margin-inline-start:18px;opacity:.9';t.append(rr)})})}
+function txRow(x){const r=el('div','tx'),l=el('div');l.append(el('div',null,(x.type==='debt'?'دين':'دفعة مقدمة')+(x.note?' — '+x.note:'')));
+ l.append(el('div','mut dt',when(x.ts)+(USERS[x.by]?' · '+USERS[x.by]:'')+(x.ed?' · معدّل':'')));
+ const s=el('div','row');s.append(el('div','amt '+(x.type==='debt'?'owe':'ok'),(x.type==='debt'?'+ ':'− ')+money(x.amount)));
+ const eb=el('button',null,'✏️');eb.onclick=()=>editTx(x.id);const xb=el('button','d','🗑️');xb.onclick=()=>delTx(x.id);s.append(eb,xb);r.append(l,s);return r}
+const fmt=o=>(o.type==='debt'?'دين':'دفعة')+' '+money(o.amount)+(o.note?' ('+o.note+')':'');
+function renderTrash(){const b=$('trash');const dc=D.c.filter(c=>c.del&&!c.gone),dt=D.t.filter(t=>t.del&&!t.gone&&!(D.c.find(c=>c.id===t.cid)||{}).del);
+ if(!dc.length&&!dt.length){b.hidden=true;return}b.hidden=false;b.innerHTML='';b.append(el('strong',null,'🗑️ سلة المحذوفات'));
+ const row=(txt,ts,onR,onD)=>{const r=el('div','tx'),l=el('div');l.append(el('div',null,txt));l.append(el('div','mut dt',when(ts)));const g=el('div','row');const rb=el('button',null,'استرجاع');rb.onclick=onR;const xb=el('button','d','حذف نهائي');xb.onclick=onD;g.append(rb,xb);r.append(l,g);b.append(r)};
+ dc.forEach(c=>row('زبون: '+c.name,c.del,()=>{delete c.del;log('restore',{cname:c.name,what:'زبون'});save()},async()=>{if(!await ask('سيُمحى «'+c.name+'» وكل عملياته ولا يمكن استرجاعه. متأكد؟'))return;const g=Date.now();D.t.forEach(t=>{if(t.cid===c.id)t.gone=g});c.gone=g;save()}));
+ dt.forEach(t=>row('عملية — '+cn(t.cid)+': '+fmt(t),t.del,()=>{delete t.del;log('restore',{cname:cn(t.cid),what:'عملية'});save()},async()=>{if(!await ask('سيُمحى هذا القيد ولا يمكن استرجاعه. متأكد؟'))return;t.gone=Date.now();save()}))}
+function emptyTL(){$('emptyTL').hidden=!($('trash').hidden&&$('logc').hidden)}
+function renderLog(){const b=$('logc');if(!D.log.length){b.hidden=true;return}b.hidden=false;b.innerHTML='';b.append(el('strong',null,'📜 سجل التعديلات'));
+ D.log.slice(0,20).forEach(h=>{const r=el('div','tx'),l=el('div');const c=h.cname||cn(h.cid);
+  const t=h.action==='edit_tx'?'تعديل عملية — '+c+': '+fmt(h.old)+' ← '+fmt(h.nw):h.action==='delete_tx'?'حذف عملية — '+c+': '+fmt(h.old):h.action==='rename_customer'?'تغيير اسم زبون — '+h.old+' ← '+h.cname:h.action==='delete_customer'?'حذف زبون — '+c:'استرجاع '+(h.what||'')+' — '+c;
+  l.append(el('div',null,t));l.append(el('div','mut dt',when(h.ts)+(USERS[h.by]?' · '+USERS[h.by]:'')));r.append(l);b.append(r)})}
+
+$('addCust').onclick=()=>{const n=$('newName').value.trim();if(!n)return;D.c.push({id:uid(),name:n,phone:'',ts:Date.now()});$('newName').value='';save();toast('تمت إضافة الزبون')};
+$('newName').onkeydown=e=>{if(e.key==='Enter')$('addCust').click()};
+$('search').oninput=render;$('sort').onchange=()=>{try{localStorage.setItem('vkSort',$('sort').value)}catch(_){}render()};try{const sv=localStorage.getItem('vkSort');if(sv)$('sort').value=sv}catch(_){}$('back').onclick=()=>{cur=null;render()};
+function addTx(type){const v=parseAmt($('amt').value);if(isNaN(v)){toast('أدخل مبلغًا صحيحًا');return}
+ let mg=0;if(type==='payment'){const ds=T().filter(t=>t.cid===cur&&t.type==='debt');if(ds.length>1){const gid=uid();ds.forEach(t=>t.g=gid);mg=ds.length}}
+ D.t.push({id:uid(),cid:cur,type,amount:v,note:$('note').value.trim(),ts:Date.now(),by:who});$('amt').value='';$('note').value='';save();toast(type==='debt'?'تم تسجيل الدين':'تم تسجيل الدفعة'+(mg?' ودُمجت '+mg+' ديون في قيد واحد':''))}
+$('addDebt').onclick=()=>addTx('debt');
+$('addPay').onclick=async()=>{if(isNaN(parseAmt($('amt').value))){toast('أدخل مبلغًا صحيحًا');return}if(await askPin())addTx('payment')};
+function editTx(id){const x=D.t.find(t=>t.id===id);if(!x)return;$('eType').value=x.type;$('eAmt').value=x.amount;$('eNote').value=x.note||'';openD('edlg');
+ $('eCancel').onclick=()=>$('edlg').close();
+ $('eSave').onclick=async()=>{const v=parseAmt($('eAmt').value);if(isNaN(v)){toast('أدخل مبلغًا صحيحًا');return}const nt=$('eType').value;
+  if((x.type==='payment'||nt==='payment')&&!(await askPin()))return;
+  const old={type:x.type,amount:x.amount,note:x.note||''};x.type=nt;x.amount=v;x.note=$('eNote').value.trim();x.ed=Date.now();
+  log('edit_tx',{cid:x.cid,old,nw:{type:nt,amount:v,note:x.note}});$('edlg').close();save();toast('تم التعديل')}}
+async function delTx(id){const x=D.t.find(t=>t.id===id);if(!x)return;if(x.type==='payment'&&!(await askPin()))return;
+ if(!await ask('حذف هذه العملية ('+money(x.amount)+')؟ ستنتقل إلى السلة ويمكنك استرجاعها.'))return;
+ x.del=Date.now();log('delete_tx',{cid:x.cid,old:{type:x.type,amount:x.amount,note:x.note||''}});save()}
+$('delCust').onclick=async()=>{const c=D.c.find(x=>x.id===cur);if(!c)return;if(!await ask('حذف «'+c.name+'» وكل عملياته؟ ستنتقل إلى السلة ويمكنك استرجاعها.'))return;
+ c.del=Date.now();log('delete_customer',{cname:c.name});cur=null;save()};
+function waLink(){const a=$('wa');let n=$('phone').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);else if(n.startsWith('0'))n='90'+n.slice(1);else if(n.length===10)n='90'+n;
+ const c=D.c.find(x=>x.id===cur);if(n.length<10||!c){a.hidden=true;return}a.hidden=false;a.href='https://wa.me/'+n+'?text='+encodeURIComponent('مرحبًا '+c.name+'، رصيدك المستحق عندنا '+money(bal(cur))+'. شكرًا لك.')}
+$('phone').oninput=waLink;
+$('savePh').onclick=()=>{const c=D.c.find(x=>x.id===cur);if(!c)return;c.phone=$('phone').value.trim();save();toast('تم حفظ الرقم')};
+
+/* ---- الملفات ---- */
+function dl(name,blob){const a=el('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},1000);toast('✅ تم إنشاء الملف: '+name+' (في مجلد التنزيلات)')}
+const backupData=()=>JSON.stringify({v:2,c:D.c,t:D.t,log:D.log},null,1);
+function exportJson(){dl('veresiye-'+stamp()+'.json',new Blob([backupData()],{type:'application/json'}));D.lastBk=Date.now();save()}
+$('expAll').onclick=exportJson;$('impBtn').onclick=()=>$('impF').click();
+$('impF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const j=JSON.parse(await f.text());const cs=j.c||j.customers,ts=j.t||j.transactions;if(!Array.isArray(cs)||!Array.isArray(ts))throw 0;
+  const hc=new Set(D.c.map(x=>x.id)),ht=new Set(D.t.map(x=>x.id));let a=0,b=0;
+  cs.forEach(c=>{if(c&&c.id&&c.name&&!hc.has(c.id)){D.c.push({id:String(c.id),name:String(c.name),phone:String(c.phone||''),ts:+(c.ts||c.createdAt)||Date.now()});a++}});
+  ts.forEach(t=>{if(t&&t.id&&t.cid&&(t.type==='debt'||t.type==='payment')&&t.amount>0&&!ht.has(t.id)){D.t.push({id:String(t.id),cid:String(t.cid),type:t.type,amount:+t.amount,note:String(t.note||''),ts:+t.ts||Date.now(),by:USERS[t.by]?t.by:''});b++}});
+  save();toast('تم استيراد '+a+' زبون و'+b+' عملية')}catch(_){toast('ملف غير صالح')}};
+
+/* ---- PDF بدون إنترنت ---- */
+function pdfBlob(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const push=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);len+=u.length};
+ const obj=(i,fn)=>{offs[i]=len;push(i+' 0 obj\n');fn();push('\nendobj\n')};
+ push('%PDF-1.4\n');obj(1,()=>push('<</Type/Catalog/Pages 2 0 R>>'));
+ obj(2,()=>push('<</Type/Pages/Kids['+pages.map((_,k)=>(3+k*3)+' 0 R').join(' ')+']/Count '+pages.length+'>>'));
+ pages.forEach((j,k)=>{const p=3+k*3,c='q 595 0 0 842 0 0 cm /I Do Q';
+  obj(p,()=>push('<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I '+(p+2)+' 0 R>>>>/Contents '+(p+1)+' 0 R>>'));
+  obj(p+1,()=>push('<</Length '+c.length+'>>\nstream\n'+c+'\nendstream'));
+  obj(p+2,()=>{push('<</Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+j.length+'>>\nstream\n');push(j);push('\nendstream')})});
+ const xr=len,tot=3+pages.length*3;push('xref\n0 '+tot+'\n0000000000 65535 f \n');
+ for(let i=1;i<tot;i++)push(String(offs[i]).padStart(10,'0')+' 00000 n \n');
+ push('trailer\n<</Size '+tot+'/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
+function makePdf(title,sub,cols,rows,foot,fname){
+ const W=1240,H=1754,M=70,RH=46,F='Tahoma,Arial,sans-serif',per=Math.floor((H-330-130)/RH),np=Math.max(1,Math.ceil(rows.length/per)),jp=[];
+ for(let p=0;p<np;p++){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textBaseline='middle';
+  const txt=(s,x,y,ltr)=>{g.direction=ltr?'ltr':'rtl';g.textAlign='right';g.fillText(s,x,y)};
+  g.fillStyle='#111';g.font='bold 38px '+F;txt(title,W-M,100);g.font='24px '+F;g.fillStyle='#555';txt(sub,W-M,150);
+  const tw=W-2*M;let y=230;g.fillStyle='#eee';g.fillRect(M,y-RH/2,tw,RH);g.fillStyle='#111';g.font='bold 24px '+F;
+  const xs=[];let acc=W-M;cols.forEach(c=>{xs.push(acc-10);acc-=c.w*tw});cols.forEach((c,i)=>txt(c.h,xs[i],y,false));g.font='24px '+F;
+  rows.slice(p*per,(p+1)*per).forEach(r=>{y+=RH;g.strokeStyle='#ddd';g.beginPath();g.moveTo(M,y+RH/2);g.lineTo(W-M,y+RH/2);g.stroke();
+   cols.forEach((c,i)=>{let s=String(r[i]==null?'':r[i]);const mw=c.w*tw-20;while(s.length>1&&g.measureText(s).width>mw)s=s.slice(0,-2)+'…';txt(s,xs[i],y,c.ltr)})});
+  if(p===np-1&&foot){g.font='bold 30px '+F;const fy=y+90;txt(foot[0],W-M,fy,false);const w=g.measureText(foot[0]).width;txt(foot[1],W-M-w-20,fy,true)}
+  g.font='20px '+F;g.fillStyle='#888';g.direction='ltr';g.textAlign='center';g.fillText((p+1)+' / '+np,W/2,H-50);
+  jp.push(Uint8Array.from(atob(cv.toDataURL('image/jpeg',.92).split(',')[1]),c=>c.charCodeAt(0)))}
+ dl(fname,pdfBlob(jp))}
+function grouped(cid){const gs={},items=[];
+ T().filter(x=>x.cid===cid).forEach(x=>{if(x.type==='debt'&&x.g)(gs[x.g]=gs[x.g]||[]).push(x);else items.push({one:x,ts:x.ts})});
+ Object.values(gs).forEach(g=>items.push(g.length===1?{one:g[0],ts:g[0].ts}:{grp:g,ts:Math.max(...g.map(x=>x.ts))}));
+ return items.sort((a,b)=>b.ts-a.ts)}
+$('stmt').onclick=()=>{const c=D.c.find(x=>x.id===cur);if(!c)return;
+ const rows=grouped(cur).sort((x,y)=>x.ts-y.ts).map(it=>{if(it.one){const x=it.one;return [when(x.ts),x.type==='debt'?'دين':'دفعة',x.note||'',money(x.amount)]}
+  return [when(it.ts),'دين','مجموع '+it.grp.length+' ديون',money(it.grp.reduce((s,x)=>s+x.amount,0))]});
+ makePdf('كشف حساب: '+c.name,'التاريخ: '+dday(Date.now())+(c.phone?'   |   الهاتف: '+c.phone:''),[{h:'التاريخ والوقت',w:.34},{h:'النوع',w:.14},{h:'ملاحظة',w:.30},{h:'المبلغ',w:.22,ltr:true}],rows,['الرصيد المستحق:',money(bal(cur))],'كشف حساب '+c.name.replace(/[\\/:*?"<>|]/g,' ').trim()+'.pdf')};
+$('pdfAll').onclick=()=>{const l=C().sort((a,b)=>bal(b.id)-bal(a.id));
+ makePdf('تقرير الديون','التاريخ: '+dday(Date.now())+'   |   عدد الزبائن: '+l.length,[{h:'الزبون',w:.38},{h:'الهاتف',w:.22,ltr:true},{h:'آخر دفعة',w:.18},{h:'الرصيد',w:.22,ltr:true}],
+  l.map(c=>{const p=lastPay(c.id);return [c.name,c.phone||'',p?dday(p):'—',money(bal(c.id))]}),['إجمالي الديون:',money(l.reduce((s,c)=>s+Math.max(0,bal(c.id)),0))],'debts-report-'+stamp()+'.pdf')};
+
+/* ---- النسخ التلقائي إلى مجلد ---- */
+const idb=(m,v)=>new Promise((res,rej)=>{const r=indexedDB.open('vk',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=()=>rej(r.error);
+ r.onsuccess=()=>{const s=r.result.transaction('s',m==='get'?'readonly':'readwrite').objectStore('s'),q=m==='get'?s.get('dir'):s.put(v,'dir');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}});
+const bkSt=t=>$('bkSt').textContent=t;
+async function backupNow(){if(dirH)return bkWrite(true);exportJson()}
+async function bkWrite(manual){if(!dirH)return;
+ try{let p=await dirH.queryPermission({mode:'readwrite'});
+  if(p!=='granted'){if(!manual){bkSt('⚠️ اضغط «نسخ الآن» لإعادة السماح بالكتابة في المجلد.');return}p=await dirH.requestPermission({mode:'readwrite'});if(p!=='granted'){bkSt('لم يُسمح بالكتابة في المجلد.');return}}
+  const fh=await dirH.getFileHandle('veresiye-backup-'+stamp()+'.json',{create:true}),w=await fh.createWritable();await w.write(backupData());await w.close();
+  D.lastBk=Date.now();try{localStorage.setItem('vk1',JSON.stringify(D))}catch(_){}bkSt('✅ آخر نسخة في المجلد «'+dirH.name+'»: '+when(D.lastBk));if(manual)toast('تم حفظ النسخة في المجلد');renderList()}
+ catch(e){bkSt('⚠️ تعذر الحفظ في المجلد: '+String(e.message||e).slice(0,80))}}
+function bkSoon(){if(!dirH)return;clearTimeout(bkTimer);bkTimer=setTimeout(()=>bkWrite(false),30000)}
+$('dirBtn').onclick=async()=>{if(!window.showDirectoryPicker){toast('هذه الميزة تعمل في Chrome أو Edge فقط');return}
+ try{dirH=await showDirectoryPicker({mode:'readwrite'});await idb('put',dirH);await bkWrite(true)}catch(e){if(e.name!=='AbortError')bkSt('تعذر اختيار المجلد')}};
+$('dirNow').onclick=backupNow;
+let gDone=false;document.addEventListener('click',()=>{if(dirH&&!gDone){gDone=true;bkWrite(true)}},true);
+$('bkNote').textContent=window.showDirectoryPicker?'اختر مجلدًا داخل Google Drive، فيُحفظ فيه ملف يومي بعد كل تغيير بنصف دقيقة طالما الصفحة مفتوحة.':'متصفحك لا يدعم الحفظ في مجلد. استخدم «نسخة احتياطية (JSON)» وضع الملف في Google Drive بنفسك، أو افتح الصفحة في Chrome أو Edge.';
+if(window.indexedDB)idb('get').then(h=>{if(h){dirH=h;bkSt('المجلد المحدد: «'+h.name+'». سيطلب المتصفح الإذن عند أول ضغطة بعد الفتح، فاختر «السماح في كل زيارة» إن ظهر لك.')}}).catch(()=>{});
+
+/* ---- كلمات المرور والمستخدمون ---- */
+let pend='';
+async function pick(k){pend=k;$('who').hidden=true;
+ if(!pwH(k)&&S){toast('جارٍ التحقق من كلمة المرور في السحابة…');for(let i=0;i<40&&syncing;i++)await new Promise(r=>setTimeout(r,300));await syncNow(false);
+  if(!syncOk){toast('تعذر التحقق من السحابة. اتصل بالإنترنت ثم أعد المحاولة.');pend='';$('who').hidden=false;return}}
+ if(pwH(k))showLogin();else pwDialog('create')}
+function showLogin(){$('lockT').textContent='🔒 كلمة مرور '+USERS[pend];$('pin').value='';$('pinErr').textContent='';$('lock').hidden=false;$('pin').focus()}
+$('pinOk').onclick=async()=>{if(await hpw(pend,$('pin').value)===pwH(pend)){who=pend;pend='';$('lock').hidden=true;$('pin').value='';render()}else $('pinErr').textContent='كلمة مرور خاطئة'};
+$('pin').onkeydown=e=>{if(e.key==='Enter')$('pinOk').click()};
+$('lockBack').onclick=()=>{pend='';$('lock').hidden=true;$('who').hidden=false};
+function pwDialog(mode){const k=mode==='create'?pend:who,legacy=mode==='create'&&!!D.pin,needOld=mode==='change'||legacy;
+ $('cT').textContent=(mode==='change'?'تغيير كلمة المرور — ':'إنشاء كلمة مرور — ')+USERS[k];
+ $('cOld').hidden=!needOld;$('cOld').placeholder=mode==='change'?'كلمة المرور الحالية':'الرقم السري القديم للتطبيق';
+ ['cOld','cNew','cNew2'].forEach(i=>$(i).value='');$('cErr').textContent='';openD('cdlg');
+ $('cCancel').onclick=()=>{$('cdlg').close();if(mode==='create')$('who').hidden=false};
+ $('cdlg').oncancel=e=>{e.preventDefault();$('cCancel').click()};
+ $('cOk').onclick=async()=>{const n=$('cNew').value,n2=$('cNew2').value,err=t=>{$('cErr').textContent=t};
+  if(needOld){const ok=mode==='change'?(await hpw(k,$('cOld').value))===pwH(k):(await sha($('cOld').value))===D.pin;if(!ok){err(mode==='change'?'كلمة المرور الحالية خاطئة':'الرقم السري القديم خاطئ');return}}
+  if(n.length<4){err('4 أحرف أو أرقام على الأقل');return}
+  if(n!==n2){err('كلمتا المرور الجديدتان غير متطابقتين');return}
+  setPwH(k,await hpw(k,n));$('cdlg').close();
+  if(mode==='create'){who=k;pend='';$('lock').hidden=true;if(pwH('ahmad')&&pwH('abdo'))D.pin='';toast('تم إنشاء كلمة المرور')}else toast('تم تغيير كلمة المرور');
+  save()}}
+$('pinBtn').onclick=()=>{if(who)pwDialog('change')};
+$('whoSync').onclick=()=>{if(S){$('sPid').value=S.pid||'';$('sKey').value=S.key||'';$('sEm').value=S.email||''}openD('sdlg')};
+$('sCancel').onclick=()=>$('sdlg').close();
+$('sOk').onclick=async()=>{const g=i=>$(i).value.trim();if(!g('sPid')||!g('sKey')||!g('sEm')||!$('sPw').value){toast('أكمل الحقول الأربعة');return}$('sdlg').close();
+ ['syPid','syKey','syEm','syPw'].forEach((id,i)=>$(id).value=[g('sPid'),g('sKey'),g('sEm'),$('sPw').value][i]);await setupSync(g('sPid'),g('sKey'),g('sEm'),$('sPw').value)};
+$('pickA').onclick=()=>pick('ahmad');$('pickB').onclick=()=>pick('abdo');
+/* ---- تعديل الاسم والاختصارات والخروج التلقائي ---- */
+$('renBtn').onclick=()=>{const c=D.c.find(x=>x.id===cur);if(!c)return;$('rName').value=c.name;$('rErr').textContent='';openD('rdlg');$('rName').focus();$('rName').select()};
+$('rCancel').onclick=()=>$('rdlg').close();
+async function doRename(){const c=D.c.find(x=>x.id===cur);if(!c)return;const n=$('rName').value.trim();
+ if(!n){$('rErr').textContent='اكتب اسمًا';return}
+ if(n===c.name){$('rdlg').close();return}
+ if(C().some(x=>x.id!==c.id&&x.name===n)&&!await ask('يوجد زبون آخر بنفس الاسم «'+n+'». هل تريد المتابعة؟'))return;
+ const old=c.name;c.name=n;log('rename_customer',{cname:n,old});$('rdlg').close();save();toast('تم تغيير الاسم')}
+$('rOk').onclick=doRename;$('rName').onkeydown=e=>{if(e.key==='Enter')doRename()};
+$('kBtn').onclick=()=>openD('kdlg');$('kClose').onclick=()=>$('kdlg').close();
+const typing=e=>{const t=e.target;return !!t&&(['INPUT','TEXTAREA','SELECT'].includes(t.tagName)||t.isContentEditable)};
+const anyOpen=()=>[...document.querySelectorAll('dialog')].some(d=>d.hasAttribute('open'))||!$('lock').hidden||!$('who').hidden;
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='Escape'){if(anyOpen())return;if(cur){cur=null;render()}else if(inSet){inSet=false;render()}else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();return}
+ if(typing(e)||anyOpen())return;
+ if(e.code==='Slash'&&e.shiftKey){e.preventDefault();openD('kdlg');return}
+ if(!who)return;
+ if(e.code==='Slash'&&!cur&&!inSet){e.preventDefault();$('search').focus();$('search').select()}
+ else if(e.code==='KeyN'&&!cur&&!inSet){e.preventDefault();$('newName').focus()}
+ else if(e.code==='KeyD'&&cur&&!inSet){e.preventDefault();$('amt').focus()}});
+['amt','note'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();(e.ctrlKey||e.metaKey)?$('addPay').click():$('addDebt').click()}}));
+$('search').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('custs').querySelector('.cust');if(f)f.click()}});
+let idleT=null;const idleMin=()=>{try{return +localStorage.getItem('vkIdle')||0}catch(_){return 0}};
+function idleReset(){clearTimeout(idleT);const m=idleMin();if(!m||!who)return;idleT=setTimeout(()=>{$('logout').click();toast('تم تسجيل الخروج لعدم النشاط')},m*60000)}
+['click','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev,idleReset,{passive:true}));
+$('idleSel').value=String(idleMin());$('idleSel').onchange=()=>{try{localStorage.setItem('vkIdle',$('idleSel').value)}catch(_){}idleReset();toast('تم الحفظ')};
+function pwStatus(){if(!who)return'';const id='pw_'+who;if(!S)return'📱 المزامنة غير مفعّلة على هذا الجهاز، فكلمة المرور محفوظة هنا فقط.';
+ if(!D.p.find(r=>r.id===id))return'';return D.dirty[id]?'⏳ ستُرسل كلمة المرور إلى السحابة عند أول مزامنة ناجحة.':'☁️ كلمة المرور متزامنة مع السحابة.'}
+$('updBtn').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(_){}
+ toast('جارٍ التحديث…');setTimeout(()=>{location.href=location.pathname+'?v='+Date.now()},600)};
+$('setBtn').onclick=()=>{inSet=true;render();scrollTo(0,0)};$('setBack').onclick=()=>{inSet=false;render();scrollTo(0,0)};
+$('logout').onclick=()=>{who='';pend='';cur=null;inSet=false;$('lock').hidden=true;$('who').hidden=false;render()};
+
+/* ---- المزامنة عبر Firestore REST ---- */
+let S=null;try{S=JSON.parse(localStorage.getItem('vk1sync'))}catch(_){}
+let syncing=false,syT=null,syncOk=false;
+const svS=()=>localStorage.setItem('vk1sync',JSON.stringify(S));
+const syncSt=t=>$('syncSt').textContent=t;
+function touch(){const now=Date.now();[...D.c,...D.t,...D.p].forEach(r=>{const j=JSON.stringify({...r,u:0});if(D.h[r.id]!==j){r.u=now;D.h[r.id]=j;D.dirty[r.id]=1}})}
+function syncSoon(){if(!S)return;clearTimeout(syT);syT=setTimeout(()=>syncNow(false),3000)}
+async function auth(){
+ if(S.tok&&S.exp>Date.now()+60000)return S.tok;let r,j;
+ if(S.rt){r=await fetch('https://securetoken.googleapis.com/v1/token?key='+S.key,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(S.rt)});j=await r.json();
+  if(r.ok){S.tok=j.id_token;S.rt=j.refresh_token;S.exp=Date.now()+(+j.expires_in)*1000;svS();return S.tok}}
+ r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+S.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:S.email,password:S.pw,returnSecureToken:true})});j=await r.json();
+ if(!r.ok)throw new Error((j.error&&j.error.message)||'auth');
+ S.tok=j.idToken;S.rt=j.refreshToken;S.exp=Date.now()+(+j.expiresIn)*1000;svS();return S.tok}
+const FS=()=>'https://firestore.googleapis.com/v1/projects/'+S.pid+'/databases/(default)/documents';
+async function syncNow(manual){
+ syncOk=false;if(!S||!S.pid||!S.key||!S.email||syncing)return;
+ if(!navigator.onLine){syncSt('بدون اتصال — ستتم المزامنة عند عودته.');return}
+ syncing=true;
+ try{const H={Authorization:'Bearer '+await auth(),'Content-Type':'application/json'};
+  const since=Math.max(0,D.pull-120000);
+  const r=await fetch(FS()+':runQuery',{method:'POST',headers:H,body:JSON.stringify({structuredQuery:{from:[{collectionId:'records'}],where:{fieldFilter:{field:{fieldPath:'u'},op:'GREATER_THAN',value:{integerValue:String(since)}}},orderBy:[{field:{fieldPath:'u'},direction:'ASCENDING'}]}})});
+  const arr=await r.json();if(!r.ok)throw new Error((arr.error&&arr.error.message)||('pull '+r.status));
+  let mx=D.pull,ch=0;
+  arr.forEach(x=>{if(!x.document)return;const f=x.document.fields,id=x.document.name.split('/').pop(),rec=JSON.parse(f.d.stringValue),u=+f.u.integerValue,list=f.k.stringValue==='c'?D.c:f.k.stringValue==='p'?D.p:D.t,loc=list.find(z=>z.id===id);mx=Math.max(mx,u);
+   if(!loc||u>(loc.u||0)){rec.u=u;if(loc){Object.keys(loc).forEach(q=>delete loc[q]);Object.assign(loc,rec)}else list.push(rec);D.h[id]=JSON.stringify({...rec,u:0});delete D.dirty[id];ch++}});
+  let n=0;
+  for(const id of Object.keys(D.dirty)){const isC=D.c.find(z=>z.id===id),isP=D.p.find(z=>z.id===id),rec=isC||isP||D.t.find(z=>z.id===id);if(!rec){delete D.dirty[id];continue}
+   if((rec.u||0)<=1)rec.u=Date.now();
+   const w=await fetch(FS()+'/records/'+encodeURIComponent(id),{method:'PATCH',headers:H,body:JSON.stringify({fields:{k:{stringValue:isC?'c':isP?'p':'t'},d:{stringValue:JSON.stringify(rec)},u:{integerValue:String(rec.u)}}})});
+   if(!w.ok){const e=await w.json();throw new Error((e.error&&e.error.message)||('push '+w.status))}delete D.dirty[id];n++}
+  D.pull=mx;try{localStorage.setItem('vk1',JSON.stringify(D))}catch(_){}
+  if(ch)render();syncSt('✅ آخر مزامنة: '+when(Date.now())+(ch||n?' (استُلم '+ch+'، أُرسل '+n+')':''));syncOk=true;if(manual)toast('تمت المزامنة')}
+ catch(e){syncSt('⚠️ تعذرت المزامنة: '+String(e.message||e).slice(0,120))}
+ finally{syncing=false}}
+function setupSync(pid,key,em,pw){S={pid,key,email:em,pw};svS();D.pull=0;[...D.c,...D.t,...D.p].forEach(r=>D.dirty[r.id]=1);return syncNow(true)}
+$('sySave').onclick=()=>{const g=i=>$(i).value.trim();if(!g('syPid')||!g('syKey')||!g('syEm')||!$('syPw').value){toast('أكمل الحقول الأربعة');return}setupSync(g('syPid'),g('syKey'),g('syEm'),$('syPw').value)};
+$('syNow').onclick=()=>syncNow(true);
+$('syOff').onclick=()=>{S=null;try{localStorage.removeItem('vk1sync')}catch(_){}['syPid','syKey','syEm','syPw'].forEach(i=>$(i).value='');syncSt('أُوقفت المزامنة على هذا الجهاز.')};
+if(S){$('syPid').value=S.pid||'';$('syKey').value=S.key||'';$('syEm').value=S.email||'';$('syPw').value=S.pw||'';setTimeout(()=>syncNow(false),1500)}
+setInterval(()=>{if(!document.hidden)syncNow(false)},30000);
+addEventListener('online',()=>syncNow(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow(false)});
+
+render();$('who').hidden=false;
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')</script>
+</body>
+</html>
