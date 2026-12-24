@@ -34,7 +34,7 @@ dialog{border:1px solid var(--bd);border-radius:12px;background:var(--card);colo
 </style>
 </head>
 <body>
-<div id="lock" class="ov" hidden><div class="card" style="width:280px;text-align:center"><h2 id="lockT" style="margin-top:0">🔒 دفتر الديون</h2><input id="pin" type="password" placeholder="كلمة المرور" style="text-align:center"><div id="pinErr" class="mut" style="color:var(--debt)"></div><button class="p" id="pinOk" style="margin-top:8px;width:100%">دخول</button><button id="lockBack" style="margin-top:8px;width:100%">رجوع</button></div></div>
+<div id="lock" class="ov" hidden><div class="card" style="width:280px;text-align:center"><h2 id="lockT" style="margin-top:0">🔒 دفتر الديون</h2><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="كلمة المرور" style="text-align:center"><div id="pinErr" class="mut" style="color:var(--debt)"></div><button class="p" id="pinOk" style="margin-top:8px;width:100%">دخول</button><button id="lockBack" style="margin-top:8px;width:100%">رجوع</button></div></div>
 <div id="who" class="ov" hidden><div class="card" style="width:300px;text-align:center"><h2 style="margin-top:0">من يستخدم الدفتر؟</h2><div class="row" style="justify-content:center;gap:12px"><button class="p" id="pickA" style="font-size:20px;padding:14px 22px">أحمد</button><button class="p" id="pickB" style="font-size:20px;padding:14px 22px">عبدو</button></div><button id="whoSync" style="margin-top:14px;width:100%">🔄 ربط هذا الجهاز بالمزامنة</button></div></div>
 <main>
 <div class="row" style="margin-bottom:6px"><h1 class="sp" style="margin:4px 0">📒 دفتر الديون</h1><button id="setBtn">⚙️ الإعدادات</button></div>
@@ -83,8 +83,8 @@ dialog{border:1px solid var(--bd);border-radius:12px;background:var(--card);colo
 
 <dialog id="dlg"><p id="dlgT"></p><div class="row"><button class="d" id="dlgY">نعم</button><button id="dlgN">إلغاء</button></div></dialog>
 <dialog id="edlg"><h3 style="margin-top:0">تعديل العملية</h3><div style="display:grid;gap:8px"><select id="eType"><option value="debt">دين</option><option value="payment">دفعة مقدمة</option></select><input id="eAmt" inputmode="decimal" style="direction:ltr"><input id="eNote" placeholder="ملاحظة"></div><div class="row" style="margin-top:10px"><button class="p" id="eSave">حفظ</button><button id="eCancel">إلغاء</button></div></dialog>
-<dialog id="cdlg"><h3 id="cT" style="margin-top:0"></h3><div style="display:grid;gap:8px"><input id="cOld" type="password"><input id="cNew" type="password" placeholder="كلمة المرور الجديدة"><input id="cNew2" type="password" placeholder="أعد كتابة كلمة المرور الجديدة"></div><div id="cErr" class="mut" style="color:var(--debt);margin-top:6px"></div><div class="row" style="margin-top:10px"><button class="p" id="cOk">حفظ</button><button id="cCancel">إلغاء</button></div></dialog>
-<dialog id="qdlg"><h3 style="margin-top:0">أدخل كلمة مرورك للمتابعة</h3><input id="qPin" type="password" placeholder="كلمة المرور"><div id="qErr" class="mut" style="color:var(--debt)"></div><div class="row" style="margin-top:10px"><button class="p" id="qOk">تأكيد</button><button id="qCancel">إلغاء</button></div></dialog>
+<dialog id="cdlg"><h3 id="cT" style="margin-top:0"></h3><div style="display:grid;gap:8px"><input id="cOld" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off"><input id="cNew" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="كلمة المرور الجديدة (أرقام فقط)"><input id="cNew2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="أعد كتابة كلمة المرور الجديدة"></div><div id="cErr" class="mut" style="color:var(--debt);margin-top:6px"></div><div class="row" style="margin-top:10px"><button class="p" id="cOk">حفظ</button><button id="cCancel">إلغاء</button></div></dialog>
+<dialog id="qdlg"><h3 style="margin-top:0">أدخل كلمة مرورك للمتابعة</h3><input id="qPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="كلمة المرور"><div id="qErr" class="mut" style="color:var(--debt)"></div><div class="row" style="margin-top:10px"><button class="p" id="qOk">تأكيد</button><button id="qCancel">إلغاء</button></div></dialog>
 <dialog id="sdlg"><h3 style="margin-top:0">ربط هذا الجهاز بالمزامنة</h3><div class="mut" style="margin-bottom:8px">أدخل بيانات Firebase نفسها، فتصل كلمات المرور والبيانات من أجهزتك الأخرى.</div><div style="display:grid;gap:8px"><input id="sPid" placeholder="Project ID" style="direction:ltr"><input id="sKey" placeholder="Web API Key" style="direction:ltr"><input id="sEm" placeholder="البريد الذي أنشأته في Firebase" style="direction:ltr"><input id="sPw" type="password" placeholder="كلمة المرور" style="direction:ltr"></div><div class="row" style="margin-top:10px"><button class="p" id="sOk">ربط</button><button id="sCancel">إلغاء</button></div></dialog>
 <dialog id="rdlg"><h3 style="margin-top:0">تعديل اسم الزبون</h3><input id="rName"><div id="rErr" class="mut" style="color:var(--debt);margin-top:6px"></div><div class="row" style="margin-top:10px"><button class="p" id="rOk">حفظ</button><button id="rCancel">إلغاء</button></div></dialog>
 <dialog id="kdlg"><h3 style="margin-top:0">⌨️ اختصارات لوحة المفاتيح</h3><div style="display:grid;gap:8px;min-width:270px">
@@ -104,12 +104,13 @@ const when=t=>new Date(t).toLocaleString('ar-u-nu-latn',{year:'numeric',month:'2
 const dday=t=>new Date(t).toLocaleDateString('ar-u-nu-latn');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const stamp=()=>new Date().toISOString().slice(0,10);
-const VER='2026-12-22 · تعديل الاسم والاختصارات';
+const VER='2026-12-22 · كلمات مرور رقمية';
 const DAY=864e5,USERS={ahmad:'أحمد',abdo:'عبدو'};
 const parseAmt=s=>{s=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.').replace(/[^\d.]/g,'');const v=Math.round(parseFloat(s)*100)/100;return v>0?v:NaN};
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 function toast(t){const m=$('msg');m.innerHTML='';m.append(el('span',null,t));setTimeout(()=>m.innerHTML='',3000)}
-const hpw=(k,p)=>sha(k+':'+p);
+const nd=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const hpw=(k,p)=>sha(k+':'+nd(p));
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('veresiye:'+s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const openD=id=>{const d=$(id);d.showModal?d.showModal():d.setAttribute('open','')};
 
@@ -290,9 +291,9 @@ function pwDialog(mode){const k=mode==='create'?pend:who,legacy=mode==='create'&
  $('cCancel').onclick=()=>{$('cdlg').close();if(mode==='create')$('who').hidden=false};
  $('cdlg').oncancel=e=>{e.preventDefault();$('cCancel').click()};
  $('cOk').onclick=async()=>{const n=$('cNew').value,n2=$('cNew2').value,err=t=>{$('cErr').textContent=t};
-  if(needOld){const ok=mode==='change'?(await hpw(k,$('cOld').value))===pwH(k):(await sha($('cOld').value))===D.pin;if(!ok){err(mode==='change'?'كلمة المرور الحالية خاطئة':'الرقم السري القديم خاطئ');return}}
-  if(n.length<4){err('4 أحرف أو أرقام على الأقل');return}
-  if(n!==n2){err('كلمتا المرور الجديدتان غير متطابقتين');return}
+  if(needOld){const ok=mode==='change'?(await hpw(k,$('cOld').value))===pwH(k):(await sha(nd($('cOld').value)))===D.pin;if(!ok){err(mode==='change'?'كلمة المرور الحالية خاطئة':'الرقم السري القديم خاطئ');return}}
+  if(!/^\d{4,}$/.test(nd(n))){err('كلمة المرور أرقام فقط، 4 أرقام على الأقل');return}
+  if(nd(n)!==nd(n2)){err('كلمتا المرور الجديدتان غير متطابقتين');return}
   setPwH(k,await hpw(k,n));$('cdlg').close();
   if(mode==='create'){who=k;pend='';$('lock').hidden=true;if(pwH('ahmad')&&pwH('abdo'))D.pin='';toast('تم إنشاء كلمة المرور')}else toast('تم تغيير كلمة المرور');
   save()}}
@@ -329,6 +330,10 @@ let idleT=null;const idleMin=()=>{try{return +localStorage.getItem('vkIdle')||0}
 function idleReset(){clearTimeout(idleT);const m=idleMin();if(!m||!who)return;idleT=setTimeout(()=>{$('logout').click();toast('تم تسجيل الخروج لعدم النشاط')},m*60000)}
 ['click','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev,idleReset,{passive:true}));
 $('idleSel').value=String(idleMin());$('idleSel').onchange=()=>{try{localStorage.setItem('vkIdle',$('idleSel').value)}catch(_){}idleReset();toast('تم الحفظ')};
+['cNew','cNew2'].forEach(id=>$(id).addEventListener('input',e=>{const v=nd(e.target.value).replace(/\D/g,'');if(v!==e.target.value)e.target.value=v}));
+function kbToggle(id){const i=$(id),b=el('button',null,'⌨️ لوحة الحروف');b.type='button';b.style.cssText='margin-top:6px;font-size:13px;padding:4px 10px';
+ b.onclick=()=>{const num=i.getAttribute('inputmode')==='numeric';i.setAttribute('inputmode',num?'text':'numeric');if(num)i.removeAttribute('pattern');else i.setAttribute('pattern','[0-9]*');b.textContent=num?'🔢 لوحة الأرقام':'⌨️ لوحة الحروف';i.blur();setTimeout(()=>i.focus(),60)};i.insertAdjacentElement('afterend',b)}
+['pin','qPin','cOld'].forEach(kbToggle);
 function pwStatus(){if(!who)return'';const id='pw_'+who;if(!S)return'📱 المزامنة غير مفعّلة على هذا الجهاز، فكلمة المرور محفوظة هنا فقط.';
  if(!D.p.find(r=>r.id===id))return'';return D.dirty[id]?'⏳ ستُرسل كلمة المرور إلى السحابة عند أول مزامنة ناجحة.':'☁️ كلمة المرور متزامنة مع السحابة.'}
 $('updBtn').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(_){}
