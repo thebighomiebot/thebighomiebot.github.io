@@ -95,6 +95,10 @@ dialog{border:1px solid var(--bd);border-radius:12px;background:var(--card);colo
 <div class="row"><kbd>Ctrl</kbd>+<kbd>Enter</kbd><span>تسجيل دفعة مقدمة</span></div>
 <div class="row"><kbd>Esc</kbd><span>رجوع إلى الصفحة السابقة</span></div>
 <div class="row"><kbd>?</kbd><span>عرض هذه القائمة</span></div></div><div class="mut" style="margin-top:8px">تعمل حروف الاختصارات مع لوحة المفاتيح العربية أيضًا.</div><div class="row" style="margin-top:10px"><button id="kClose">إغلاق</button></div></dialog>
+<dialog id="spdlg"><h3 style="margin-top:0">كشف حساب PDF</h3><div style="display:grid;gap:10px;min-width:260px">
+<button class="p" id="spA" style="text-align:start"><b>كشف مختصر</b><div style="font-size:13px;font-weight:400">الديون السابقة في قيد واحد بعد كل دفعة مقدمة</div></button>
+<button class="p" id="spB" style="text-align:start"><b>كشف مفصّل</b><div style="font-size:13px;font-weight:400">كل دين ودفعة في قيد مستقل، مع الرصيد بعد كل قيد</div></button>
+<button id="spC">إلغاء</button></div></dialog>
 <div id="msg"></div>
 
 <script>
@@ -104,7 +108,7 @@ const when=t=>new Date(t).toLocaleString('ar-u-nu-latn',{year:'numeric',month:'2
 const dday=t=>new Date(t).toLocaleDateString('ar-u-nu-latn');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const stamp=()=>new Date().toISOString().slice(0,10);
-const VER='2026-12-22 · كلمات مرور رقمية';
+const VER='2026-12-26 · كشف مختصر ومفصّل';
 const DAY=864e5,USERS={ahmad:'أحمد',abdo:'عبدو'};
 const parseAmt=s=>{s=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.').replace(/[^\d.]/g,'');const v=Math.round(parseFloat(s)*100)/100;return v>0?v:NaN};
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -247,10 +251,16 @@ function grouped(cid){const gs={},items=[];
  T().filter(x=>x.cid===cid).forEach(x=>{if(x.type==='debt'&&x.g)(gs[x.g]=gs[x.g]||[]).push(x);else items.push({one:x,ts:x.ts})});
  Object.values(gs).forEach(g=>items.push(g.length===1?{one:g[0],ts:g[0].ts}:{grp:g,ts:Math.max(...g.map(x=>x.ts))}));
  return items.sort((a,b)=>b.ts-a.ts)}
-$('stmt').onclick=()=>{const c=D.c.find(x=>x.id===cur);if(!c)return;
+function stmtGrouped(){const c=D.c.find(x=>x.id===cur);if(!c)return;
  const rows=grouped(cur).sort((x,y)=>x.ts-y.ts).map(it=>{if(it.one){const x=it.one;return [when(x.ts),x.type==='debt'?'دين':'دفعة',x.note||'',money(x.amount)]}
   return [when(it.ts),'دين','مجموع '+it.grp.length+' ديون',money(it.grp.reduce((s,x)=>s+x.amount,0))]});
- makePdf('كشف حساب: '+c.name,'التاريخ: '+dday(Date.now())+(c.phone?'   |   الهاتف: '+c.phone:''),[{h:'التاريخ والوقت',w:.34},{h:'النوع',w:.14},{h:'ملاحظة',w:.30},{h:'المبلغ',w:.22,ltr:true}],rows,['الرصيد المستحق:',money(bal(cur))],'كشف حساب '+c.name.replace(/[\\/:*?"<>|]/g,' ').trim()+'.pdf')};
+ makePdf('كشف حساب: '+c.name,'التاريخ: '+dday(Date.now())+(c.phone?'   |   الهاتف: '+c.phone:''),[{h:'التاريخ والوقت',w:.34},{h:'النوع',w:.14},{h:'ملاحظة',w:.30},{h:'المبلغ',w:.22,ltr:true}],rows,['الرصيد المستحق:',money(bal(cur))],'كشف حساب '+c.name.replace(/[\\/:*?"<>|]/g,' ').trim()+'.pdf')}
+function stmtDetailed(){const c=D.c.find(x=>x.id===cur);if(!c)return;let run=0;
+ const rows=T().filter(x=>x.cid===cur).sort((a,b)=>a.ts-b.ts).map(x=>{run+=x.type==='debt'?x.amount:-x.amount;return [when(x.ts),x.type==='debt'?'دين':'دفعة',x.note||'',money(x.amount),money(run)]});
+ makePdf('كشف حساب مفصّل: '+c.name,'التاريخ: '+dday(Date.now())+(c.phone?'   |   الهاتف: '+c.phone:''),[{h:'التاريخ والوقت',w:.31},{h:'النوع',w:.12},{h:'ملاحظة',w:.26},{h:'المبلغ',w:.15,ltr:true},{h:'الرصيد',w:.16,ltr:true}],rows,['الرصيد المستحق:',money(bal(cur))],'كشف حساب مفصل '+c.name.replace(/[\\/:*?"<>|]/g,' ').trim()+'.pdf')}
+$('stmt').onclick=()=>{if(D.c.find(x=>x.id===cur))openD('spdlg')};
+$('spA').onclick=()=>{$('spdlg').close();stmtGrouped()};$('spB').onclick=()=>{$('spdlg').close();stmtDetailed()};$('spC').onclick=()=>$('spdlg').close();
+
 $('pdfAll').onclick=()=>{const l=C().sort((a,b)=>bal(b.id)-bal(a.id));
  makePdf('تقرير الديون','التاريخ: '+dday(Date.now())+'   |   عدد الزبائن: '+l.length,[{h:'الزبون',w:.38},{h:'الهاتف',w:.22,ltr:true},{h:'آخر دفعة',w:.18},{h:'الرصيد',w:.22,ltr:true}],
   l.map(c=>{const p=lastPay(c.id);return [c.name,c.phone||'',p?dday(p):'—',money(bal(c.id))]}),['إجمالي الديون:',money(l.reduce((s,c)=>s+Math.max(0,bal(c.id)),0))],'debts-report-'+stamp()+'.pdf')};
@@ -355,6 +365,7 @@ async function auth(){
  r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+S.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:S.email,password:S.pw,returnSecureToken:true})});j=await r.json();
  if(!r.ok)throw new Error((j.error&&j.error.message)||'auth');
  S.tok=j.idToken;S.rt=j.refreshToken;S.exp=Date.now()+(+j.expiresIn)*1000;svS();return S.tok}
+const errMsg=(j,st)=>{const e=(Array.isArray(j)?j[0]:j)||{};return (e.error&&(e.error.message||e.error.status))||('HTTP '+st+' '+JSON.stringify(j).slice(0,200))};
 const FS=()=>'https://firestore.googleapis.com/v1/projects/'+S.pid+'/databases/(default)/documents';
 async function syncNow(manual){
  syncOk=false;if(!S||!S.pid||!S.key||!S.email||syncing)return;
@@ -363,7 +374,7 @@ async function syncNow(manual){
  try{const H={Authorization:'Bearer '+await auth(),'Content-Type':'application/json'};
   const since=Math.max(0,D.pull-120000);
   const r=await fetch(FS()+':runQuery',{method:'POST',headers:H,body:JSON.stringify({structuredQuery:{from:[{collectionId:'records'}],where:{fieldFilter:{field:{fieldPath:'u'},op:'GREATER_THAN',value:{integerValue:String(since)}}},orderBy:[{field:{fieldPath:'u'},direction:'ASCENDING'}]}})});
-  const arr=await r.json();if(!r.ok)throw new Error((arr.error&&arr.error.message)||('pull '+r.status));
+  const arr=await r.json();if(!r.ok)throw new Error('جلب: '+errMsg(arr,r.status));
   let mx=D.pull,ch=0;
   arr.forEach(x=>{if(!x.document)return;const f=x.document.fields,id=x.document.name.split('/').pop(),rec=JSON.parse(f.d.stringValue),u=+f.u.integerValue,list=f.k.stringValue==='c'?D.c:f.k.stringValue==='p'?D.p:D.t,loc=list.find(z=>z.id===id);mx=Math.max(mx,u);
    if(!loc||u>(loc.u||0)){rec.u=u;if(loc){Object.keys(loc).forEach(q=>delete loc[q]);Object.assign(loc,rec)}else list.push(rec);D.h[id]=JSON.stringify({...rec,u:0});delete D.dirty[id];ch++}});
@@ -371,7 +382,7 @@ async function syncNow(manual){
   for(const id of Object.keys(D.dirty)){const isC=D.c.find(z=>z.id===id),isP=D.p.find(z=>z.id===id),rec=isC||isP||D.t.find(z=>z.id===id);if(!rec){delete D.dirty[id];continue}
    if((rec.u||0)<=1)rec.u=Date.now();
    const w=await fetch(FS()+'/records/'+encodeURIComponent(id),{method:'PATCH',headers:H,body:JSON.stringify({fields:{k:{stringValue:isC?'c':isP?'p':'t'},d:{stringValue:JSON.stringify(rec)},u:{integerValue:String(rec.u)}}})});
-   if(!w.ok){const e=await w.json();throw new Error((e.error&&e.error.message)||('push '+w.status))}delete D.dirty[id];n++}
+   if(!w.ok){const e=await w.json();throw new Error('إرسال: '+errMsg(e,w.status))}delete D.dirty[id];n++}
   D.pull=mx;try{localStorage.setItem('vk1',JSON.stringify(D))}catch(_){}
   if(ch)render();syncSt('✅ آخر مزامنة: '+when(Date.now())+(ch||n?' (استُلم '+ch+'، أُرسل '+n+')':''));syncOk=true;if(manual)toast('تمت المزامنة')}
  catch(e){syncSt('⚠️ تعذرت المزامنة: '+String(e.message||e).slice(0,120))}
