@@ -108,7 +108,16 @@ const when=t=>new Date(t).toLocaleString('ar-u-nu-latn',{year:'numeric',month:'2
 const dday=t=>new Date(t).toLocaleDateString('ar-u-nu-latn');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const stamp=()=>new Date().toISOString().slice(0,10);
-const VER='2026-12-26 · كشف مختصر ومفصّل';
+const VER='2026-12-30 · بحث ذكي';
+/* ---- بحث ذكي: يوحّد أشكال الحروف والأرقام ---- */
+const NZ_MAP={'ٱ':'ا','ى':'ي','ی':'ي','ې':'ي','ة':'ه','ۀ':'ه','ہ':'ه','ھ':'ه','ک':'ك','ڪ':'ك','گ':'ك','ڤ':'ف','پ':'ب','چ':'ج','ژ':'ز','ı':'i','ß':'ss'};
+const nz=s=>String(s==null?'':s).normalize('NFKD').replace(/[\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u0621]/g,'').toLowerCase()
+ .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+ .replace(/[ٱىیېةۀہھکڪگڤپچژıß]/g,c=>NZ_MAP[c]).replace(/\s+/g,' ').trim();
+const squash=s=>s.replace(/[\s\-+().]/g,'');
+function matchC(c,q){const qq=nz(q);if(!qq)return true;const h=nz(c.name)+' '+nz(c.phone||'');
+ return qq.split(' ').every(t=>h.includes(t))||squash(h).includes(squash(qq))}
+function rankC(c,q){const qq=nz(q);if(!qq)return 0;const n=nz(c.name);return n===qq?0:n.startsWith(qq)?1:n.split(' ').some(w=>w.startsWith(qq))?2:3}
 const DAY=864e5,USERS={ahmad:'أحمد',abdo:'عبدو'};
 const parseAmt=s=>{s=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.').replace(/[^\d.]/g,'');const v=Math.round(parseFloat(s)*100)/100;return v>0?v:NaN};
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -149,7 +158,7 @@ function renderList(){
  const b=$('bk');const days=D.lastBk?Math.floor((Date.now()-D.lastBk)/DAY):-1;
  if(!C().length||(days>=0&&days<7))b.hidden=true;else{b.hidden=false;b.innerHTML='';b.append(el('div',null,days<0?'⚠️ لم تُحفظ نسخة احتياطية بعد.':'⚠️ آخر نسخة احتياطية قبل '+days+' يومًا.'));const k=el('button','p','نسخ الآن');k.style.marginTop='8px';k.onclick=backupNow;b.append(k)}
  const q=$('search').value.trim(),box=$('custs');box.innerHTML='';
- const list=C().filter(c=>c.name.includes(q)).sort($('sort').value==='debt'?(a,b)=>bal(b.id)-bal(a.id):(a,b)=>a.name.localeCompare(b.name,'ar'));
+ const list=C().filter(c=>matchC(c,q)).sort($('sort').value==='debt'?(a,b)=>bal(b.id)-bal(a.id):(a,b)=>nz(a.name).localeCompare(nz(b.name),'ar')).sort((a,b)=>rankC(a,q)-rankC(b,q));
  if(!list.length)box.append(el('div','mut',C().length?'لا نتائج.':'لا يوجد زبائن بعد. أضف أول زبون من الأعلى.'));
  list.forEach(c=>{const d=el('div','card cust'),nm=el('div');nm.append(el('strong',null,c.name));if(late(c.id)){nm.append(' ');nm.append(el('span','badge','متأخر'))}
   const lp=lastPay(c.id);nm.append(el('div','mut',lp?'آخر دفعة: '+dday(lp):'لا دفعات'));const bl=bal(c.id);
@@ -184,7 +193,7 @@ function renderLog(){const b=$('logc');if(!D.log.length){b.hidden=true;return}b.
   const t=h.action==='edit_tx'?'تعديل عملية — '+c+': '+fmt(h.old)+' ← '+fmt(h.nw):h.action==='delete_tx'?'حذف عملية — '+c+': '+fmt(h.old):h.action==='rename_customer'?'تغيير اسم زبون — '+h.old+' ← '+h.cname:h.action==='delete_customer'?'حذف زبون — '+c:'استرجاع '+(h.what||'')+' — '+c;
   l.append(el('div',null,t));l.append(el('div','mut dt',when(h.ts)+(USERS[h.by]?' · '+USERS[h.by]:'')));r.append(l);b.append(r)})}
 
-$('addCust').onclick=()=>{const n=$('newName').value.trim();if(!n)return;D.c.push({id:uid(),name:n,phone:'',ts:Date.now()});$('newName').value='';save();toast('تمت إضافة الزبون')};
+$('addCust').onclick=async()=>{const n=$('newName').value.trim();if(!n)return;const dup=C().find(c=>nz(c.name)===nz(n));if(dup&&!await ask('يوجد زبون بنفس الاسم تقريبًا: «'+dup.name+'». هل تريد إضافة «'+n+'» رغم ذلك؟'))return;D.c.push({id:uid(),name:n,phone:'',ts:Date.now()});$('newName').value='';save();toast('تمت إضافة الزبون')};
 $('newName').onkeydown=e=>{if(e.key==='Enter')$('addCust').click()};
 $('search').oninput=render;$('sort').onchange=()=>{try{localStorage.setItem('vkSort',$('sort').value)}catch(_){}render()};try{const sv=localStorage.getItem('vkSort');if(sv)$('sort').value=sv}catch(_){}$('back').onclick=()=>{cur=null;render()};
 function addTx(type){const v=parseAmt($('amt').value);if(isNaN(v)){toast('أدخل مبلغًا صحيحًا');return}
@@ -319,7 +328,7 @@ $('rCancel').onclick=()=>$('rdlg').close();
 async function doRename(){const c=D.c.find(x=>x.id===cur);if(!c)return;const n=$('rName').value.trim();
  if(!n){$('rErr').textContent='اكتب اسمًا';return}
  if(n===c.name){$('rdlg').close();return}
- if(C().some(x=>x.id!==c.id&&x.name===n)&&!await ask('يوجد زبون آخر بنفس الاسم «'+n+'». هل تريد المتابعة؟'))return;
+ if(C().some(x=>x.id!==c.id&&nz(x.name)===nz(n))&&!await ask('يوجد زبون آخر بنفس الاسم «'+n+'». هل تريد المتابعة؟'))return;
  const old=c.name;c.name=n;log('rename_customer',{cname:n,old});$('rdlg').close();save();toast('تم تغيير الاسم')}
 $('rOk').onclick=doRename;$('rName').onkeydown=e=>{if(e.key==='Enter')doRename()};
 $('kBtn').onclick=()=>openD('kdlg');$('kClose').onclick=()=>$('kdlg').close();
