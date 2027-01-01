@@ -108,7 +108,7 @@ const when=t=>new Date(t).toLocaleString('ar-u-nu-latn',{year:'numeric',month:'2
 const dday=t=>new Date(t).toLocaleDateString('ar-u-nu-latn');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const stamp=()=>new Date().toISOString().slice(0,10);
-const VER='2026-12-30 · بحث ذكي';
+const VER='2026-12-30 · بحث ذكي ومسح البحث';
 /* ---- بحث ذكي: يوحّد أشكال الحروف والأرقام ---- */
 const NZ_MAP={'ٱ':'ا','ى':'ي','ی':'ي','ې':'ي','ة':'ه','ۀ':'ه','ہ':'ه','ھ':'ه','ک':'ك','ڪ':'ك','گ':'ك','ڤ':'ف','پ':'ب','چ':'ج','ژ':'ز','ı':'i','ß':'ss'};
 const nz=s=>String(s==null?'':s).normalize('NFKD').replace(/[\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u0621]/g,'').toLowerCase()
@@ -162,7 +162,7 @@ function renderList(){
  if(!list.length)box.append(el('div','mut',C().length?'لا نتائج.':'لا يوجد زبائن بعد. أضف أول زبون من الأعلى.'));
  list.forEach(c=>{const d=el('div','card cust'),nm=el('div');nm.append(el('strong',null,c.name));if(late(c.id)){nm.append(' ');nm.append(el('span','badge','متأخر'))}
   const lp=lastPay(c.id);nm.append(el('div','mut',lp?'آخر دفعة: '+dday(lp):'لا دفعات'));const bl=bal(c.id);
-  d.append(nm,el('span','amt '+(bl>0?'owe':'ok'),money(bl)));d.onclick=()=>{cur=c.id;$('phone').value=c.phone||'';render();scrollTo(0,0);if(matchMedia('(pointer:fine)').matches)setTimeout(()=>$('amt').focus(),50)};box.append(d)});
+  d.append(nm,el('span','amt '+(bl>0?'owe':'ok'),money(bl)));d.onclick=()=>{cur=c.id;$('search').value='';$('phone').value=c.phone||'';render();scrollTo(0,0);if(matchMedia('(pointer:fine)').matches)setTimeout(()=>$('amt').focus(),50)};box.append(d)});
  renderTrash();renderLog();emptyTL()}
 function renderDet(){
  const c=D.c.find(x=>x.id===cur);$('dName').textContent=c.name;const b=bal(cur),e=$('dBal');e.textContent=money(b);e.className='amt tot '+(b>0?'owe':'ok');waLink();
@@ -358,7 +358,7 @@ function pwStatus(){if(!who)return'';const id='pw_'+who;if(!S)return'📱 الم
 $('updBtn').onclick=async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(_){}
  toast('جارٍ التحديث…');setTimeout(()=>{location.href=location.pathname+'?v='+Date.now()},600)};
 $('setBtn').onclick=()=>{inSet=true;render();scrollTo(0,0)};$('setBack').onclick=()=>{inSet=false;render();scrollTo(0,0)};
-$('logout').onclick=()=>{who='';pend='';cur=null;inSet=false;$('lock').hidden=true;$('who').hidden=false;render()};
+$('logout').onclick=()=>{$('search').value='';who='';pend='';cur=null;inSet=false;$('lock').hidden=true;$('who').hidden=false;render()};
 
 /* ---- المزامنة عبر Firestore REST ---- */
 let S=null;try{S=JSON.parse(localStorage.getItem('vk1sync'))}catch(_){}
